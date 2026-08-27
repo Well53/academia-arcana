@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Academia Arcana — Descubra sua Casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0A0D18;
+    --bg-1:#12162A;
+    --bg-2:#171C33;
+    --gold:#C9A227;
+    --gold-soft:#E4C868;
+    --parchment:#EDE3CC;
+    --ink:#B9B2A4;
+    --ink-dim:#7C7666;
+    --hairline:rgba(201,162,39,0.28);
+    --sigil-landing:#C9A227;
+    --sigil-result:currentColor;
+    --sigil-share:currentColor;
+    --shadow-deep:0 30px 80px rgba(0,0,0,0.55);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:
+      radial-gradient(ellipse 120% 80% at 50% -10%, #1B2140 0%, transparent 55%),
+      radial-gradient(ellipse 100% 60% at 50% 110%, #0D1024 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 45%, var(--bg-0));
+    color: var(--parchment);
+    font-family: 'EB Garamond', Georgia, serif;
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  #bg-canvas{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:0;
+  }
+
+  #app{
+    position:relative; z-index:1;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding: 48px 20px 72px;
+  }
+
+  .screen{
+    width:100%; max-width:640px;
+    display:flex; flex-direction:column; align-items:center;
+    text-align:center;
+    opacity:0; transform:translateY(14px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .screen.is-in{ opacity:1; transform:translateY(0); }
+
+  .eyebrow{
+    font-family:'Cinzel', serif;
+    letter-spacing:0.32em;
+    font-size:12px;
+    color: var(--gold-soft);
+    text-transform:uppercase;
+    margin:0 0 18px;
+  }
+
+  .display-title{
+    font-family:'Cinzel', serif;
+    font-weight:700;
+    font-size:clamp(38px, 8vw, 64px);
+    line-height:1.08;
+    letter-spacing:0.03em;
+    margin:0 0 22px;
+    background:linear-gradient(180deg, var(--parchment), var(--gold-soft));
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+
+  .section-title{
+    font-family:'Cinzel', serif;
+    font-weight:600;
+    font-size:clamp(22px,5vw,30px);
+    margin:0 0 14px;
+    color: var(--parchment);
+  }
+
+  .lede{ font-size:19px; line-height:1.6; color:var(--ink); margin:0 0 40px; }
+  .lede-sm{ font-size:16px; line-height:1.6; color:var(--ink); margin:0 0 30px; max-width:440px;}
+
+  .fine-print{ font-size:12.5px; color:var(--ink-dim); margin-top:26px; letter-spacing:0.02em;}
+
+  .btn-primary{
+    font-family:'Cinzel', serif;
+    font-size:13px; letter-spacing:0.18em;
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color:#211405;
+    border:none; border-radius:2px;
+    padding:16px 34px;
+    cursor:pointer;
+    box-shadow: 0 10px 30px rgba(201,162,39,0.25);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 14px 36px rgba(201,162,39,0.38); }
+  .btn-primary:focus-visible{ outline:2px solid var(--gold-soft); outline-offset:3px; }
+
+  .btn-ghost{
+    font-family:'Cinzel', serif;
+    font-size:12px; letter-spacing:0.16em;
+    background:transparent;
+    color: var(--ink);
+    border:1px solid var(--hairline);
+    border-radius:2px;
+    padding:15px 26px;
+    cursor:pointer;
+    transition: border-color .25s ease, color .25s ease;
+  }
+  .btn-ghost:hover{ border-color: var(--gold-soft); color: var(--parchment); }
+  .btn-ghost:focus-visible{ outline:2px solid var(--gold-soft); outline-offset:3px; }
+
+  .btn-link{
+    background:none; border:none; color:var(--gold-soft);
+    font-family:'EB Garamond', serif; font-size:15px; text-decoration:underline;
+    cursor:pointer; padding:8px 12px;
+  }
+  .btn-link:focus-visible{ outline:2px solid var(--gold-soft); }
+
+  .row-buttons{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:8px;}
+
+  /* ---------- Compass (signature element) ---------- */
+  .compass{
+    position:relative; width:180px; height:180px; margin-bottom:28px;
+  }
+  .compass-ring{
+    position:absolute; inset:0; border-radius:50%;
+    border:1px solid var(--hairline);
+    animation: spin 40s linear infinite;
+  }
+  .compass-ring::before{
+    content:''; position:absolute; inset:16px; border-radius:50%;
+    border:1px dashed rgba(201,162,39,0.18);
+  }
+  .spin-fast{ animation: spin 5s linear infinite; }
+  @keyframes spin{ to{ transform: rotate(360deg);} }
+
+  .compass-core{
+    position:absolute; left:50%; top:50%; width:14px; height:14px;
+    transform:translate(-50%,-50%) rotate(45deg);
+    background: var(--gold-soft);
+    box-shadow:0 0 22px 6px rgba(201,162,39,0.45);
+  }
+  .compass-mark{ position:absolute; width:10px; height:10px; border-radius:50%; box-shadow:0 0 10px 2px currentColor; }
+  .compass-mark-v{ top:6px; left:50%; transform:translateX(-50%); background:#C9A227; color:#C9A227;}
+  .compass-mark-s{ bottom:6px; left:50%; transform:translateX(-50%); background:#4C8FC0; color:#4C8FC0;}
+  .compass-mark-l{ left:6px; top:50%; transform:translateY(-50%); background:#2F7A5B; color:#2F7A5B;}
+  .compass-mark-a{ right:6px; top:50%; transform:translateY(-50%); background:#6B3FA0; color:#6B3FA0;}
+
+  .compass-small{ width:100px; height:100px; }
+
+  /* ---------- Name screen ---------- */
+  .text-input{
+    width:100%; max-width:340px;
+    background: rgba(255,255,255,0.03);
+    border:1px solid var(--hairline);
+    color: var(--parchment);
+    font-family:'EB Garamond', serif; font-size:17px;
+    padding:14px 16px; border-radius:2px;
+    text-align:center;
+    margin-bottom:22px;
+  }
+  .text-input:focus{ outline:none; border-color:var(--gold-soft); }
+  .text-input::placeholder{ color: var(--ink-dim); }
+
+  /* ---------- Intro narrative ---------- */
+  .narrative-line{
+    font-size:20px; color:var(--parchment); margin:0 0 14px;
+    opacity:0; transform:translateY(8px);
+    animation: fadeUp .8s ease forwards;
+  }
+  .narrative-line.delay-1{ animation-delay:.6s; }
+  .narrative-line.delay-2{ animation-delay:1.2s; }
+  .screen-intro .btn-primary.delay-3{ opacity:0; animation: fadeUp .8s ease forwards; animation-delay:2s; margin-top:20px;}
+  @keyframes fadeUp{ to{ opacity:1; transform:translateY(0); } }
+
+  /* ---------- Question screen ---------- */
+  .progress-wrap{ width:100%; margin-bottom:30px; }
+  .progress-label{
+    font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.2em;
+    color: var(--ink-dim); text-transform:uppercase; margin-bottom:10px;
+  }
+  .progress-track{ width:100%; height:2px; background: rgba(255,255,255,0.08); }
+  .progress-fill{ height:100%; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); transition: width .5s ease; }
+
+  .whisper{ font-style:italic; color:var(--ink-dim); font-size:14px; margin:0 0 18px; }
+
+  .question-text{
+    font-family:'Cinzel', serif; font-weight:600;
+    font-size: clamp(20px, 4.4vw, 27px);
+    line-height:1.4; margin:0 0 34px; color:var(--parchment);
+  }
+
+  .options{ width:100%; display:flex; flex-direction:column; gap:12px; }
+  .option-btn{
+    display:flex; align-items:center; gap:16px;
+    text-align:left;
+    background: rgba(255,255,255,0.025);
+    border:1px solid var(--hairline);
+    color: var(--parchment);
+    font-family:'EB Garamond', serif; font-size:16.5px; line-height:1.4;
+    padding:16px 18px; border-radius:3px; cursor:pointer;
+    transition: border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+  .option-btn:hover{ border-color: var(--gold-soft); background: rgba(201,162,39,0.06); transform:translateX(2px); }
+  .option-btn:focus-visible{ outline:2px solid var(--gold-soft); outline-offset:2px; }
+  .option-btn.is-selected{ border-color: var(--gold-soft); background: rgba(201,162,39,0.14); }
+  .option-letter{
+    font-family:'Cinzel', serif; font-size:13px; color:var(--gold-soft);
+    border:1px solid var(--hairline); border-radius:50%;
+    width:28px; height:28px; min-width:28px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- Transition ---------- */
+  .transition-line{
+    font-style:italic; font-size:18px; color:var(--ink);
+    opacity:0; transition: opacity .8s ease; margin:6px 0;
+  }
+  .transition-line.show{ opacity:1; }
+
+  /* ---------- Result ---------- */
+  .screen-result{ max-width:600px; }
+  .reveal-eyebrow{ color: var(--hc, var(--gold-soft)); }
+  .result-sigil{ width:110px; height:110px; margin-bottom:10px; color:var(--hc); filter: drop-shadow(0 0 18px var(--hglow)); }
+  .result-sigil .sigil{ width:100%; height:100%; }
+  .result-title{
+    font-family:'Cinzel', serif; font-weight:700;
+    font-size:clamp(24px,5.4vw,34px); line-height:1.3;
+    margin:0 0 10px; color:var(--hc);
+  }
+  .result-greet{ color:var(--ink); font-size:16px; margin:0 0 22px; }
+  .result-lema{
+    font-style:italic; font-size:18px; color:var(--parchment);
+    border-left:2px solid var(--hc); padding-left:16px; margin:0 0 30px;
+    text-align:left; max-width:460px;
+  }
+
+  .stat-block{ width:100%; max-width:340px; margin-bottom:28px; }
+  .stat-row{ display:flex; justify-content:space-between; margin-bottom:8px; font-size:15px; }
+  .stat-name{ color:var(--ink); }
+  .stat-stars{ color: var(--hc); letter-spacing:2px; }
+
+  .result-description{ font-size:16.5px; line-height:1.65; color:var(--ink); margin:0 0 32px; max-width:520px; }
+
+  .detail-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%;
+    margin-bottom:32px; text-align:left;
+  }
+  .detail-card{
+    background: rgba(255,255,255,0.025);
+    border:1px solid var(--hairline);
+    border-radius:3px; padding:18px;
+  }
+  .detail-card h3{
+    font-family:'Cinzel', serif; font-size:12.5px; letter-spacing:0.1em;
+    color:var(--hc); text-transform:uppercase; margin:0 0 10px;
+  }
+  .detail-card ul{ margin:0; padding-left:18px; color:var(--ink); font-size:14.5px; line-height:1.6;}
+  .detail-card p{ margin:0; color:var(--ink); font-size:14.5px; line-height:1.6; }
+
+  .result-final-phrase{
+    font-family:'Cinzel', serif; font-size:16px; color:var(--parchment);
+    margin:0 0 34px; max-width:460px; line-height:1.5;
+  }
+
+  .composition{ width:100%; max-width:420px; margin-bottom:36px; }
+  .composition-title{
+    font-family:'Cinzel', serif; font-size:12px; letter-spacing:0.16em;
+    color:var(--ink-dim); text-transform:uppercase; margin:0 0 16px;
+  }
+  .comp-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .comp-label{ font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.08em; width:88px; text-align:left; }
+  .comp-track{ flex:1; height:6px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+  .comp-fill{ height:100%; width:0%; transition:width 1.1s cubic-bezier(.2,.8,.2,1); }
+  .comp-pct{ font-size:12.5px; color:var(--ink-dim); width:34px; text-align:right; }
+
+  .result-actions{ margin-top:6px; }
+
+  /* ---------- Share ---------- */
+  .share-card{
+    width:100%; max-width:340px; aspect-ratio: 3/4;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    border:1px solid var(--hc);
+    border-radius:6px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; padding:28px; margin: 10px 0 30px;
+    box-shadow: var(--shadow-deep);
+  }
+  .share-card-sigil{ width:70px; height:70px; color:var(--hc); margin-bottom:6px;}
+  .share-card-sigil .sigil{ width:100%; height:100%; }
+  .share-card-eyebrow{ font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.22em; color:var(--ink-dim); margin:0; }
+  .share-card-name{ font-family:'Cinzel', serif; font-size:20px; color:var(--parchment); margin:0; }
+  .share-card-belongs{ font-style:italic; color:var(--ink); margin:0; font-size:14px; }
+  .share-card-house{ font-family:'Cinzel', serif; font-weight:700; font-size:22px; color:var(--hc); margin:0; }
+  .share-card-lema{ font-style:italic; font-size:13.5px; color:var(--ink); text-align:center; margin:8px 0 0; }
+
+  .flash-msg{
+    margin-top:14px; font-size:14px; color:var(--gold-soft);
+    opacity:0; transition:opacity .3s ease;
+  }
+  .flash-msg.show{ opacity:1; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:560px){
+    .detail-grid{ grid-template-columns:1fr; }
+    #app{ padding:32px 16px 56px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  }
+
+  :focus-visible{ outline:2px solid var(--gold-soft); outline-offset:2px; }
+</style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <main id="app" role="main"></main>
+
+  <script>
+// ===================== ACADEMIA ARCANA — LÓGICA =====================
+
+const HOUSES = {
+  V: {
+    id: 'V',
+    name: 'Valor',
+    title: 'CASA VALOR',
+    colorPrimary: '#C9A227',
+    colorSecondary: '#7A1F2B',
+    glow: 'rgba(201,162,39,0.35)',
+    lema: 'Coragem não é a ausência do medo — é a escolha de avançar apesar dele.',
+    description: 'Você tende a agir quando outros ainda estão pensando. Desafios despertam sua energia, e você prefere enfrentar os problemas diretamente a esperar que se resolvam sozinhos.',
+    characteristics: [
+      { name: 'Coragem', stars: 5 },
+      { name: 'Liderança', stars: 4 },
+      { name: 'Determinação', stars: 4 },
+      { name: 'Estratégia', stars: 3 },
+    ],
+    strengths: [
+      'Age com decisão em momentos de pressão',
+      'Inspira confiança pelo exemplo',
+      'Não recua diante do desconhecido',
+    ],
+    weaknesses: [
+      'Pode agir antes de pensar em todas as consequências',
+      'Tende a assumir riscos além do necessário',
+      'Às vezes ignora sinais de cautela',
+    ],
+    decisionStyle: 'Decide rápido, confiando no instinto e ajustando o percurso pelo caminho.',
+    leadershipStyle: 'Lidera pelo exemplo, na linha de frente, mostrando o caminho antes de pedir que outros o sigam.',
+    socialProfile: 'Costuma ser o ponto de referência em momentos de crise — alguém em quem os outros buscam segurança.',
+    finalPhrase: 'Sua essência pertence a quem escolhe agir, mesmo quando o medo diz para recuar.',
+  },
+  S: {
+    id: 'S',
+    name: 'Saber',
+    title: 'CASA SABER',
+    colorPrimary: '#4C8FC0',
+    colorSecondary: '#C7D3DE',
+    glow: 'rgba(76,143,192,0.35)',
+    lema: 'Toda resposta começa com uma pergunta que alguém teve coragem de fazer.',
+    description: 'Você busca entender antes de agir. Prefere investigar, testar hipóteses e conectar ideias a seguir por impulso — para você, compreender é a forma mais segura de avançar.',
+    characteristics: [
+      { name: 'Curiosidade', stars: 5 },
+      { name: 'Lógica', stars: 4 },
+      { name: 'Criatividade', stars: 4 },
+      { name: 'Paciência', stars: 3 },
+    ],
+    strengths: [
+      'Enxerga padrões que passam despercebidos',
+      'Toma decisões bem fundamentadas',
+      'Aprende com rapidez incomum',
+    ],
+    weaknesses: [
+      'Pode demorar demais para agir, analisando em excesso',
+      'Às vezes prioriza a teoria acima da ação',
+      'Tende a subestimar decisões guiadas pela intuição',
+    ],
+    decisionStyle: 'Decide depois de reunir informação suficiente, pesando alternativas com cuidado.',
+    leadershipStyle: 'Lidera pelo raciocínio, orientando o grupo com clareza e método.',
+    socialProfile: 'Costuma ser procurado quando um problema exige análise cuidadosa, não pressa.',
+    finalPhrase: 'Sua essência pertence a quem encontra, na compreensão, a verdadeira força.',
+  },
+  L: {
+    id: 'L',
+    name: 'Lealdade',
+    title: 'CASA LEALDADE',
+    colorPrimary: '#2F7A5B',
+    colorSecondary: '#D8C69A',
+    glow: 'rgba(47,122,91,0.35)',
+    lema: 'Ninguém chega longe sozinho — e ninguém deveria precisar.',
+    description: 'Você valoriza profundamente as pessoas ao seu redor. Suas decisões costumam levar em conta o impacto sobre os outros, e é nas relações de confiança que você encontra sua maior força.',
+    characteristics: [
+      { name: 'Empatia', stars: 5 },
+      { name: 'Cooperação', stars: 4 },
+      { name: 'Justiça', stars: 4 },
+      { name: 'Confiança', stars: 4 },
+    ],
+    strengths: [
+      'Cria vínculos de confiança duradouros',
+      'Mantém grupos unidos mesmo sob pressão',
+      'Age com senso de justiça mesmo quando é difícil',
+    ],
+    weaknesses: [
+      'Pode colocar as necessidades dos outros acima das próprias',
+      'Tende a evitar conflitos mesmo quando são necessários',
+      'Às vezes hesita em decidir sozinho',
+    ],
+    decisionStyle: 'Decide considerando como cada opção afeta as pessoas envolvidas, buscando o caminho mais justo.',
+    leadershipStyle: 'Lidera pela confiança, unindo o grupo em torno de um propósito comum.',
+    socialProfile: 'Costuma ser o elo que mantém as pessoas próximas, mesmo nos momentos mais difíceis.',
+    finalPhrase: 'Sua essência pertence a quem entende que força também se constrói junto.',
+  },
+  A: {
+    id: 'A',
+    name: 'Ambição',
+    title: 'CASA AMBIÇÃO',
+    colorPrimary: '#6B3FA0',
+    colorSecondary: '#C7BFE8',
+    glow: 'rgba(107,63,160,0.35)',
+    lema: 'Quem sabe exatamente o que quer encontra sempre um caminho até lá.',
+    description: 'Você tem clareza sobre onde quer chegar e não tem medo de traçar sua própria rota. Estratégia e determinação caminham juntas em cada decisão que você toma.',
+    characteristics: [
+      { name: 'Estratégia', stars: 5 },
+      { name: 'Determinação', stars: 5 },
+      { name: 'Persuasão', stars: 4 },
+      { name: 'Independência', stars: 4 },
+    ],
+    strengths: [
+      'Define objetivos claros e persegue com consistência',
+      'Enxerga oportunidades onde outros veem obstáculos',
+      'Sabe influenciar e mobilizar pessoas para seus planos',
+    ],
+    weaknesses: [
+      'Pode priorizar resultados acima das relações',
+      'Tende a ser impaciente com processos lentos',
+      'Às vezes é vista como calculista demais',
+    ],
+    decisionStyle: 'Decide avaliando o que cada caminho representa para seus objetivos de longo prazo.',
+    leadershipStyle: 'Lidera com visão estratégica, organizando pessoas e recursos em torno de uma meta clara.',
+    socialProfile: 'Costuma ser vista como alguém determinado, com planos claros para onde quer chegar.',
+    finalPhrase: 'Sua essência pertence a quem transforma ambição em direção.',
+  },
+};
+
+const HOUSE_ORDER = ['V', 'S', 'L', 'A'];
+
+// Ponto fixo por "papel" da alternativa (nunca exibido ao usuário)
+const PATTERN = {
+  V: { V: 3, S: 1, L: 0, A: 1 },
+  S: { V: 0, S: 3, L: 1, A: 1 },
+  L: { V: 1, S: 0, L: 3, A: 1 },
+  A: { V: 1, S: 1, L: 0, A: 3 },
+};
+
+function opt(role, text) {
+  return { text, role, pts: PATTERN[role] };
+}
+
+const QUESTIONS = [
+  {
+    theme: 'dilema moral',
+    text: 'Você encontra uma carteira cheia de dinheiro em um corredor vazio. O que faz?',
+    options: [
+      opt('V', 'Procuro o dono na hora, nem que precise perguntar por todo o prédio.'),
+      opt('S', 'Investigo os documentos com calma para descobrir quem perdeu.'),
+      opt('L', 'Entrego à administração, confiando que o sistema vai encontrar o dono certo.'),
+      opt('A', 'Avalio a situação — talvez valha a pena ficar com parte do valor.'),
+    ],
+  },
+  {
+    theme: 'amizade',
+    text: 'Um amigo está sendo injustamente acusado de algo que não fez. O que você faria?',
+    options: [
+      opt('V', 'Defendo ele imediatamente, na frente de quem for preciso.'),
+      opt('S', 'Procuro provas antes de me posicionar publicamente.'),
+      opt('L', 'Fico ao lado dele e tento convencer outras pessoas a ajudá-lo.'),
+      opt('A', 'Investigo discretamente, buscando a forma mais eficaz de resolver isso.'),
+    ],
+  },
+  {
+    theme: 'liderança',
+    text: 'Um trabalho em grupo não tem líder definido e o prazo está apertado.',
+    options: [
+      opt('V', 'Assumo a liderança e distribuo as tarefas rapidamente.'),
+      opt('S', 'Proponho analisarmos o problema com calma antes de agir.'),
+      opt('L', 'Pergunto a cada um o que prefere fazer, priorizando o conforto do grupo.'),
+      opt('A', 'Negocio para ficar com a parte que me dá mais destaque.'),
+    ],
+  },
+  {
+    theme: 'medo',
+    text: 'Você está no alto de um lugar e precisa descer por um caminho que não conhece.',
+    options: [
+      opt('V', 'Desço pelo caminho mais direto, mesmo sendo mais arriscado.'),
+      opt('S', 'Calculo qual rota é mais segura antes de me mover.'),
+      opt('L', 'Peço para alguém me acompanhar antes de seguir.'),
+      opt('A', 'Escolho o caminho que me leva mais rápido ao meu objetivo, custe o que custar.'),
+    ],
+  },
+  {
+    theme: 'curiosidade',
+    text: 'Você encontra uma porta trancada com um símbolo estranho em uma construção antiga.',
+    options: [
+      opt('V', 'Forço a entrada para ver o que há dentro.'),
+      opt('S', 'Procuro entender o significado do símbolo antes de tentar abrir.'),
+      opt('L', 'Chamo alguém de confiança para explorar junto.'),
+      opt('A', 'Guardo essa informação — pode ser útil no futuro.'),
+    ],
+  },
+  {
+    theme: 'resolução de problemas',
+    text: 'Uma máquina importante quebra no meio de uma tarefa urgente.',
+    options: [
+      opt('V', 'Tento consertar na hora, mesmo sem ter certeza do que fazer.'),
+      opt('S', 'Leio o manual e busco entender a causa do problema.'),
+      opt('L', 'Peço ajuda a quem já passou por algo parecido.'),
+      opt('A', 'Procuro uma alternativa mais eficiente, mesmo que mude o plano original.'),
+    ],
+  },
+  {
+    theme: 'situação inesperada',
+    text: 'Uma tempestade forte pega o grupo de surpresa durante uma viagem.',
+    options: [
+      opt('V', 'Saio na frente para encontrar abrigo.'),
+      opt('S', 'Tento prever quanto tempo vai durar antes de decidir o que fazer.'),
+      opt('L', 'Me certifico de que todos do grupo estão bem antes de qualquer coisa.'),
+      opt('A', 'Uso a situação para reorganizar os planos a meu favor.'),
+    ],
+  },
+  {
+    theme: 'trabalho em equipe',
+    text: 'Um projeto em grupo tem prazo apertado e as tarefas foram mal divididas.',
+    options: [
+      opt('V', 'Assumo a parte mais difícil para garantir que seja feita.'),
+      opt('S', 'Crio um plano detalhado para organizar o que falta.'),
+      opt('L', 'Verifico se todos estão confortáveis com suas partes.'),
+      opt('A', 'Pego a parte que terá mais visibilidade na entrega final.'),
+    ],
+  },
+  {
+    theme: 'tomada de decisão',
+    text: 'Duas oportunidades aparecem ao mesmo tempo: uma arriscada e emocionante, outra segura.',
+    options: [
+      opt('V', 'Escolho a arriscada — prefiro viver a experiência.'),
+      opt('S', 'Peço mais tempo para analisar os prós e contras.'),
+      opt('L', 'Escolho pensando em como cada opção afeta as pessoas ao meu redor.'),
+      opt('A', 'Escolho a que trará mais vantagens no longo prazo.'),
+    ],
+  },
+  {
+    theme: 'justiça',
+    text: 'Você vê alguém furando a fila de forma injusta.',
+    options: [
+      opt('V', 'Confronto a pessoa na hora.'),
+      opt('S', 'Observo a situação para entender o que está acontecendo antes de agir.'),
+      opt('L', 'Chamo a atenção de um responsável, pensando em ser justo com todos da fila.'),
+      opt('A', 'Aproveito a confusão para resolver algo que me interessa.'),
+    ],
+  },
+  {
+    theme: 'criatividade',
+    text: 'Você recebe uma tarefa criativa sem instruções claras.',
+    options: [
+      opt('V', 'Começo logo, ajustando o percurso conforme avanço.'),
+      opt('S', 'Pesquiso referências e testo diferentes abordagens.'),
+      opt('L', 'Pergunto o que as pessoas envolvidas esperam antes de definir o rumo.'),
+      opt('A', 'Penso em como entregar algo que se destaque dos demais.'),
+    ],
+  },
+  {
+    theme: 'riscos',
+    text: 'Surge a chance de investir tempo em algo incerto, mas promissor.',
+    options: [
+      opt('V', 'Arrisco — prefiro tentar a ficar imaginando "e se".'),
+      opt('S', 'Estudo o histórico e os dados antes de decidir.'),
+      opt('L', 'Converso com pessoas próximas antes de decidir.'),
+      opt('A', 'Calculo se o retorno vale o risco antes de agir.'),
+    ],
+  },
+  {
+    theme: 'responsabilidade',
+    text: 'Você comete um erro que afeta o trabalho de outras pessoas.',
+    options: [
+      opt('V', 'Assumo o erro na frente de todos imediatamente.'),
+      opt('S', 'Analiso o que causou o erro para evitar que se repita.'),
+      opt('L', 'Procuro reparar o impacto que causei nas pessoas envolvidas.'),
+      opt('A', 'Corrijo discretamente e sigo em frente.'),
+    ],
+  },
+  {
+    theme: 'competição',
+    text: 'Uma competição importante está se aproximando.',
+    options: [
+      opt('V', 'Encaro como um desafio a ser vencido de frente.'),
+      opt('S', 'Estudo os adversários e a dinâmica antes de competir.'),
+      opt('L', 'Penso em como manter um bom espírito de equipe durante a disputa.'),
+      opt('A', 'Planejo estrategicamente cada passo para garantir a vitória.'),
+    ],
+  },
+  {
+    theme: 'amizade',
+    text: 'Um amigo pede ajuda tarde da noite, em uma situação delicada.',
+    options: [
+      opt('V', 'Vou até ele imediatamente, sem pensar duas vezes.'),
+      opt('S', 'Pergunto detalhes para entender melhor antes de agir.'),
+      opt('L', 'Fico ao lado dele o quanto for preciso — é isso que amigos fazem.'),
+      opt('A', 'Ajudo, mas já penso em como resolver isso da forma mais prática possível.'),
+    ],
+  },
+  {
+    theme: 'liderança',
+    text: 'O grupo entra em pânico durante uma atividade importante.',
+    options: [
+      opt('V', 'Tomo a frente e digo o que precisa ser feito.'),
+      opt('S', 'Tento entender a causa do pânico antes de agir.'),
+      opt('L', 'Acalmo as pessoas e mantenho o grupo unido.'),
+      opt('A', 'Aproveito o momento para propor uma solução que também me beneficia.'),
+    ],
+  },
+  {
+    theme: 'medo',
+    text: 'Você precisa falar em público sobre algo importante e sente medo.',
+    options: [
+      opt('V', 'Encaro o medo e falo mesmo sem estar totalmente preparado.'),
+      opt('S', 'Preparo cada detalhe do que vou dizer antes de subir ao palco.'),
+      opt('L', 'Peço apoio de alguém de confiança antes de falar.'),
+      opt('A', 'Penso em como usar esse momento para causar a melhor impressão possível.'),
+    ],
+  },
+  {
+    theme: 'ambição',
+    text: 'Uma promoção disputada surge no trabalho ou nos estudos.',
+    options: [
+      opt('V', 'Encaro de frente, mostrando do que sou capaz.'),
+      opt('S', 'Me preparo tecnicamente para ser a escolha mais competente.'),
+      opt('L', 'Torço para que a pessoa mais dedicada e justa vença.'),
+      opt('A', 'Articulo bem minha posição para garantir a vaga.'),
+    ],
+  },
+  {
+    theme: 'curiosidade',
+    text: 'Você encontra uma área proibida e intrigante em um lugar novo.',
+    options: [
+      opt('V', 'Entro para ver o que há, mesmo sendo proibido.'),
+      opt('S', 'Fico curioso e pesquiso sobre o que pode haver ali antes de decidir.'),
+      opt('L', 'Só entro se puder levar alguém de confiança comigo.'),
+      opt('A', 'Guardo essa descoberta para usá-la no momento certo.'),
+    ],
+  },
+  {
+    theme: 'dilema moral',
+    text: 'Você precisa decidir se mente ou não para proteger alguém importante.',
+    options: [
+      opt('V', 'Encaro a situação de frente e digo a verdade, aconteça o que acontecer.'),
+      opt('S', 'Procuro entender todos os lados antes de decidir o que dizer.'),
+      opt('L', 'Escolho proteger a pessoa, mesmo que isso custe algo a mim.'),
+      opt('A', 'Escolho a versão que traz o melhor resultado para todos os envolvidos, inclusive eu.'),
+    ],
+  },
+  {
+    theme: 'trabalho em equipe',
+    text: 'É preciso dividir tarefas em um grupo com pessoas de perfis muito diferentes.',
+    options: [
+      opt('V', 'Assumo a parte mais desafiadora do processo.'),
+      opt('S', 'Organizo as tarefas de forma lógica, conforme as habilidades de cada um.'),
+      opt('L', 'Me certifico de que ninguém ficou sobrecarregado.'),
+      opt('A', 'Escolho a parte que me dará mais reconhecimento ao final.'),
+    ],
+  },
+  {
+    theme: 'situação inesperada',
+    text: 'Você se perde em um lugar desconhecido, sem sinal de celular.',
+    options: [
+      opt('V', 'Sigo em frente e decido explorar por conta própria.'),
+      opt('S', 'Tento reconstruir o caminho a partir do que lembro para me orientar.'),
+      opt('L', 'Procuro alguém local que possa ajudar.'),
+      opt('A', 'Penso em qual direção me trará vantagem, mesmo sem certeza.'),
+    ],
+  },
+  {
+    theme: 'resolução de problemas',
+    text: 'Surge um conflito entre dois colegas de equipe.',
+    options: [
+      opt('V', 'Intervenho diretamente para resolver ali mesmo.'),
+      opt('S', 'Escuto os dois lados com calma antes de opinar.'),
+      opt('L', 'Tento reaproximar as pessoas, priorizando a relação entre elas.'),
+      opt('A', 'Uso a situação para reorganizar a equipe de forma mais eficiente.'),
+    ],
+  },
+  {
+    theme: 'tomada de decisão',
+    text: 'Surge a chance de mudar de cidade ou de emprego para algo desconhecido.',
+    options: [
+      opt('V', 'Topo a mudança — gosto de encarar o novo.'),
+      opt('S', 'Pesquiso bastante antes de decidir se vale a pena.'),
+      opt('L', 'Penso em como isso afeta as pessoas que estão comigo.'),
+      opt('A', 'Avalio se essa mudança me aproxima dos meus objetivos maiores.'),
+    ],
+  },
+  {
+    theme: 'justiça',
+    text: 'Recursos escassos precisam ser divididos entre várias pessoas.',
+    options: [
+      opt('V', 'Decido rápido, para que ninguém fique esperando.'),
+      opt('S', 'Crio um critério lógico e justo para a divisão.'),
+      opt('L', 'Priorizo quem mais precisa, mesmo que isso signifique menos para mim.'),
+      opt('A', 'Negocio para garantir uma parte que também me favoreça.'),
+    ],
+  },
+  {
+    theme: 'criatividade',
+    text: 'Você recebe a tarefa de reinventar algo antigo e sem graça.',
+    options: [
+      opt('V', 'Mudo tudo de forma ousada, sem medo de errar.'),
+      opt('S', 'Estudo formas diferentes de repensar aquilo antes de mudar.'),
+      opt('L', 'Pergunto o que as pessoas sentem falta na versão antiga.'),
+      opt('A', 'Penso em como a nova versão pode se destacar das demais.'),
+    ],
+  },
+  {
+    theme: 'riscos',
+    text: 'Você recebe um convite para uma experiência totalmente desconhecida.',
+    options: [
+      opt('V', 'Aceito na hora — a incerteza não me assusta.'),
+      opt('S', 'Pergunto tudo que puder saber antes de decidir.'),
+      opt('L', 'Só topo se puder ir com alguém de confiança.'),
+      opt('A', 'Avalio o que essa experiência pode me trazer no futuro.'),
+    ],
+  },
+  {
+    theme: 'responsabilidade',
+    text: 'Você fica responsável por cuidar de algo ou alguém importante por um tempo.',
+    options: [
+      opt('V', 'Assumo a responsabilidade sem hesitar.'),
+      opt('S', 'Me organizo com cuidado para não deixar nada passar.'),
+      opt('L', 'Coloco essa responsabilidade acima de quase tudo o mais.'),
+      opt('A', 'Uso esse período para mostrar do que sou capaz.'),
+    ],
+  },
+  {
+    theme: 'competição',
+    text: 'Em um jogo, você pode competir sozinho ou em equipe.',
+    options: [
+      opt('V', 'Prefiro competir sozinho e assumir os riscos.'),
+      opt('S', 'Escolho a opção que exige mais estratégia, seja qual for.'),
+      opt('L', 'Prefiro jogar em equipe — gosto de dividir a experiência.'),
+      opt('A', 'Escolho o que me dá mais chances de vencer, individual ou não.'),
+    ],
+  },
+  {
+    theme: 'ambição',
+    text: 'O que mais te move a seguir em frente?',
+    options: [
+      opt('V', 'A vontade de enfrentar o que ainda não foi enfrentado.'),
+      opt('S', 'A curiosidade de entender o que ainda não compreendo.'),
+      opt('L', 'O desejo de estar perto das pessoas que importam para mim.'),
+      opt('A', 'A vontade de alcançar algo maior do que já alcancei.'),
+    ],
+  },
+];
+
+// ===================== SÍMBOLOS (SVG originais) =====================
+
+const SYMBOLS = {
+  V: (id) => `
+    <svg viewBox="0 0 120 120" class="sigil" aria-hidden="true">
+      <polygon points="60,10 108,60 60,110 12,60" fill="none" stroke="var(--sigil-${id})" stroke-width="2.2"/>
+      <path d="M60 32 C 48 48, 46 58, 58 70 C 64 76, 64 84, 58 90 C 74 84, 80 68, 70 54 C 66 48, 68 42, 72 38 C 66 34, 62 32, 60 32 Z"
+        fill="none" stroke="var(--sigil-${id})" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`,
+  S: (id) => `
+    <svg viewBox="0 0 120 120" class="sigil" aria-hidden="true">
+      <circle cx="60" cy="60" r="48" fill="none" stroke="var(--sigil-${id})" stroke-width="2"/>
+      <path d="M60 60 m0,-34 a34,34 0 1 1 -24,10" fill="none" stroke="var(--sigil-${id})" stroke-width="2.2"/>
+      <circle cx="60" cy="60" r="7" fill="none" stroke="var(--sigil-${id})" stroke-width="2.2"/>
+    </svg>`,
+  L: (id) => `
+    <svg viewBox="0 0 120 120" class="sigil" aria-hidden="true">
+      <circle cx="46" cy="60" r="26" fill="none" stroke="var(--sigil-${id})" stroke-width="2.2"/>
+      <circle cx="74" cy="60" r="26" fill="none" stroke="var(--sigil-${id})" stroke-width="2.2"/>
+    </svg>`,
+  A: (id) => `
+    <svg viewBox="0 0 120 120" class="sigil" aria-hidden="true">
+      <circle cx="60" cy="60" r="48" fill="none" stroke="var(--sigil-${id})" stroke-width="1.6" opacity="0.6"/>
+      <polygon points="60,14 68,52 106,60 68,68 60,106 52,68 14,60 52,52"
+        fill="none" stroke="var(--sigil-${id})" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`,
+};
+
+// ===================== ESTADO DA APLICAÇÃO =====================
+
+const state = {
+  screen: 'landing',
+  userName: '',
+  selected: [],
+  index: 0,
+  scores: { V: 0, S: 0, L: 0, A: 0 },
+  roleWins: { V: 0, S: 0, L: 0, A: 0 },
+  resultHouse: null,
+  reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickQuestions(n) {
+  return shuffle(QUESTIONS).slice(0, n);
+}
+
+function computeResult() {
+  let max = -1;
+  let winners = [];
+  HOUSE_ORDER.forEach((h) => {
+    if (state.scores[h] > max) {
+      max = state.scores[h];
+      winners = [h];
+    } else if (state.scores[h] === max) {
+      winners.push(h);
+    }
+  });
+  if (winners.length === 1) return winners[0];
+  // desempate: casa com mais "escolhas primárias"
+  let bestWin = -1;
+  let tieWinners = [];
+  winners.forEach((h) => {
+    if (state.roleWins[h] > bestWin) {
+      bestWin = state.roleWins[h];
+      tieWinners = [h];
+    } else if (state.roleWins[h] === bestWin) {
+      tieWinners.push(h);
+    }
+  });
+  if (tieWinners.length === 1) return tieWinners[0];
+  return tieWinners[Math.floor(Math.random() * tieWinners.length)];
+}
+
+// ===================== RENDERIZAÇÃO =====================
+
+const app = document.getElementById('app');
+
+function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+function setScreen(node) {
+  app.innerHTML = '';
+  app.appendChild(node);
+  requestAnimationFrame(() => node.classList.add('is-in'));
+}
+
+function renderLanding() {
+  const node = el(`
+    <section class="screen screen-landing">
+      <div class="compass" aria-hidden="true">
+        <div class="compass-ring"></div>
+        <div class="compass-mark compass-mark-v"></div>
+        <div class="compass-mark compass-mark-s"></div>
+        <div class="compass-mark compass-mark-l"></div>
+        <div class="compass-mark compass-mark-a"></div>
+        <div class="compass-core"></div>
+      </div>
+      <p class="eyebrow">Academia Arcana</p>
+      <h1 class="display-title">DESCUBRA<br/>SUA CASA</h1>
+      <p class="lede">Quatro caminhos. Uma escolha.<br/>Descubra onde sua verdadeira natureza pertence.</p>
+      <button class="btn-primary" id="btn-start">COMEÇAR A SELEÇÃO</button>
+      <p class="fine-print">Um teste recreativo de personalidade · ~5 minutos</p>
+    </section>
+  `);
+  node.querySelector('#btn-start').addEventListener('click', () => renderNamePrompt());
+  setScreen(node);
+}
+
+function renderNamePrompt() {
+  const node = el(`
+    <section class="screen screen-name">
+      <p class="eyebrow">Antes de começarmos</p>
+      <h2 class="section-title">Como devemos chamá-lo?</h2>
+      <p class="lede-sm">Seu nome será tecido à sua jornada. Se preferir seguir em silêncio, tudo bem também.</p>
+      <form id="name-form" autocomplete="off">
+        <input type="text" id="name-input" class="text-input" maxlength="30" placeholder="Seu nome" />
+        <div class="row-buttons">
+          <button type="button" class="btn-ghost" id="btn-skip">Seguir sem nome</button>
+          <button type="submit" class="btn-primary">CONTINUAR</button>
+        </div>
+      </form>
+    </section>
+  `);
+  node.querySelector('#name-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.userName = node.querySelector('#name-input').value.trim();
+    renderIntro();
+  });
+  node.querySelector('#btn-skip').addEventListener('click', () => {
+    state.userName = '';
+    renderIntro();
+  });
+  setScreen(node);
+  node.querySelector('#name-input').focus();
+}
+
+function renderIntro() {
+  const greet = state.userName ? `, ${state.userName}` : '';
+  const node = el(`
+    <section class="screen screen-intro">
+      <p class="eyebrow">A cerimônia começa</p>
+      <p class="narrative-line">Bem-vindo à Academia Arcana${greet}.</p>
+      <p class="narrative-line delay-1">Quatro casas aguardam por você.</p>
+      <p class="narrative-line delay-2">Suas escolhas revelarão onde realmente pertence.</p>
+      <button class="btn-primary delay-3" id="btn-begin-test">INICIAR O TESTE</button>
+    </section>
+  `);
+  node.querySelector('#btn-begin-test').addEventListener('click', () => beginTest());
+  setScreen(node);
+}
+
+function beginTest() {
+  state.selected = pickQuestions(12);
+  state.index = 0;
+  state.scores = { V: 0, S: 0, L: 0, A: 0 };
+  state.roleWins = { V: 0, S: 0, L: 0, A: 0 };
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const total = state.selected.length;
+  const q = state.selected[state.index];
+  const options = shuffle(q.options);
+  const progressPct = Math.round((state.index / total) * 100);
+
+  const node = el(`
+    <section class="screen screen-question">
+      <div class="progress-wrap">
+        <div class="progress-label">Pergunta ${state.index + 1} de ${total}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%"></div></div>
+      </div>
+      <p class="whisper">${whisperFor(state.index)}</p>
+      <h2 class="question-text">${q.text}</h2>
+      <div class="options" id="options-wrap"></div>
+    </section>
+  `);
+
+  const wrap = node.querySelector('#options-wrap');
+  options.forEach((o, i) => {
+    const btn = el(`<button class="option-btn" data-i="${i}"><span class="option-letter">${String.fromCharCode(65 + i)}</span><span class="option-text">${o.text}</span></button>`);
+    btn.addEventListener('click', () => selectOption(o, btn, wrap));
+    wrap.appendChild(btn);
+  });
+
+  setScreen(node);
+}
+
+function whisperFor(i) {
+  const lines = [
+    'As paredes parecem observar suas escolhas...',
+    'Uma antiga magia começa a reagir...',
+    'Cada resposta deixa um traço invisível...',
+    'Seu caminho está ficando mais claro...',
+    'Duas casas disputam sua essência...',
+    'Os símbolos antigos tomam nota...',
+  ];
+  return lines[i % lines.length];
+}
+
+function selectOption(o, btn, wrap) {
+  if (wrap.classList.contains('is-locked')) return;
+  wrap.classList.add('is-locked');
+  btn.classList.add('is-selected');
+
+  HOUSE_ORDER.forEach((h) => {
+    state.scores[h] += o.pts[h];
+  });
+  state.roleWins[o.role] += 1;
+
+  setTimeout(() => {
+    state.index += 1;
+    if (state.index >= state.selected.length) {
+      renderTransition();
+    } else {
+      renderQuestion();
+    }
+  }, 480);
+}
+
+function renderTransition() {
+  const node = el(`
+    <section class="screen screen-transition">
+      <div class="compass compass-small" aria-hidden="true">
+        <div class="compass-ring spin-fast"></div>
+        <div class="compass-core"></div>
+      </div>
+      <p class="transition-line" id="t1">As respostas foram analisadas...</p>
+      <p class="transition-line" id="t2">Os antigos símbolos estão despertando...</p>
+      <p class="transition-line" id="t3">Sua casa está sendo determinada...</p>
+    </section>
+  `);
+  setScreen(node);
+  setTimeout(() => node.querySelector('#t1').classList.add('show'), 200);
+  setTimeout(() => node.querySelector('#t2').classList.add('show'), 1200);
+  setTimeout(() => node.querySelector('#t3').classList.add('show'), 2200);
+  setTimeout(() => {
+    state.resultHouse = computeResult();
+    renderResult();
+  }, 3400);
+}
+
+function starRow(n) {
+  let out = '';
+  for (let i = 1; i <= 5; i++) out += i <= n ? '★' : '☆';
+  return out;
+}
+
+function renderResult() {
+  const h = HOUSES[state.resultHouse];
+  const total = HOUSE_ORDER.reduce((s, k) => s + state.scores[k], 0) || 1;
+  const greetName = state.userName ? state.userName : 'Viajante';
+
+  const node = el(`
+    <section class="screen screen-result" style="--hc:${h.colorPrimary};--hc2:${h.colorSecondary};--hglow:${h.glow}">
+      <p class="eyebrow reveal-eyebrow">SEU DESTINO FOI REVELADO</p>
+      <div class="result-sigil">${SYMBOLS[h.id]('result')}</div>
+      <h2 class="result-title">VOCÊ PERTENCE À<br/>${h.title}</h2>
+      <p class="result-greet">${greetName}, seu caminho foi revelado.</p>
+      <blockquote class="result-lema">“${h.lema}”</blockquote>
+
+      <div class="stat-block">
+        ${h.characteristics.map((c) => `
+          <div class="stat-row">
+            <span class="stat-name">${c.name}</span>
+            <span class="stat-stars">${starRow(c.stars)}</span>
+          </div>`).join('')}
+      </div>
+
+      <p class="result-description">${h.description}</p>
+
+      <div class="detail-grid">
+        <div class="detail-card">
+          <h3>Pontos fortes</h3>
+          <ul>${h.strengths.map((s) => `<li>${s}</li>`).join('')}</ul>
+        </div>
+        <div class="detail-card">
+          <h3>Pontos de atenção</h3>
+          <ul>${h.weaknesses.map((s) => `<li>${s}</li>`).join('')}</ul>
+        </div>
+        <div class="detail-card">
+          <h3>Estilo de decisão</h3>
+          <p>${h.decisionStyle}</p>
+        </div>
+        <div class="detail-card">
+          <h3>Estilo de liderança</h3>
+          <p>${h.leadershipStyle}</p>
+        </div>
+        <div class="detail-card">
+          <h3>Perfil social</h3>
+          <p>${h.socialProfile}</p>
+        </div>
+      </div>
+
+      <p class="result-final-phrase">${h.finalPhrase}</p>
+
+      <div class="composition">
+        <p class="composition-title">Sua composição</p>
+        ${HOUSE_ORDER.map((k) => {
+          const pct = Math.round((state.scores[k] / total) * 100);
+          const hh = HOUSES[k];
+          return `
+            <div class="comp-row">
+              <span class="comp-label" style="color:${hh.colorPrimary}">${hh.name.toUpperCase()}</span>
+              <div class="comp-track"><div class="comp-fill" style="width:0%;background:${hh.colorPrimary}" data-pct="${pct}"></div></div>
+              <span class="comp-pct">${pct}%</span>
+            </div>`;
+        }).join('')}
+        <p class="fine-print">Este resultado é uma interpretação recreativa baseada nas suas respostas.</p>
+      </div>
+
+      <div class="row-buttons result-actions">
+        <button class="btn-ghost" id="btn-restart">FAZER O TESTE NOVAMENTE</button>
+        <button class="btn-primary" id="btn-share">COMPARTILHAR MEU RESULTADO</button>
+      </div>
+    </section>
+  `);
+
+  setScreen(node);
+
+  requestAnimationFrame(() => {
+    node.querySelectorAll('.comp-fill').forEach((bar) => {
+      setTimeout(() => { bar.style.width = bar.dataset.pct + '%'; }, 150);
+    });
+  });
+
+  node.querySelector('#btn-restart').addEventListener('click', () => renderLanding());
+  node.querySelector('#btn-share').addEventListener('click', () => renderShare(h));
+}
+
+function renderShare(h) {
+  const node = el(`
+    <section class="screen screen-share" style="--hc:${h.colorPrimary};--hc2:${h.colorSecondary}">
+      <p class="eyebrow">Compartilhar</p>
+      <h2 class="section-title">Seu cartão está pronto</h2>
+      <div class="share-card" id="share-card">
+        <div class="share-card-sigil">${SYMBOLS[h.id]('share')}</div>
+        <p class="share-card-eyebrow">ACADEMIA ARCANA</p>
+        <p class="share-card-name">${state.userName || 'Um viajante'}</p>
+        <p class="share-card-belongs">pertence à</p>
+        <p class="share-card-house">${h.title}</p>
+        <p class="share-card-lema">“${h.lema}”</p>
+      </div>
+      <div class="row-buttons">
+        <button class="btn-ghost" id="btn-back-result">VOLTAR AO RESULTADO</button>
+        <button class="btn-primary" id="btn-download">BAIXAR CARTÃO</button>
+      </div>
+      <div class="row-buttons">
+        <button class="btn-link" id="btn-whatsapp">Compartilhar no WhatsApp</button>
+        <button class="btn-link" id="btn-copy">Copiar resultado</button>
+      </div>
+      <button class="btn-ghost" id="btn-restart-2">FAZER O TESTE NOVAMENTE</button>
+    </section>
+  `);
+  setScreen(node);
+
+  const shareText = `Eu pertenço à ${h.title} da Academia Arcana: "${h.lema}"`;
+
+  node.querySelector('#btn-back-result').addEventListener('click', () => renderResult());
+  node.querySelector('#btn-restart-2').addEventListener('click', () => renderLanding());
+  node.querySelector('#btn-whatsapp').addEventListener('click', () => {
+    const url = 'https://wa.me/?text=' + encodeURIComponent(shareText);
+    window.open(url, '_blank', 'noopener');
+  });
+  node.querySelector('#btn-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      flashMessage(node, 'Resultado copiado!');
+    } catch (err) {
+      flashMessage(node, 'Não foi possível copiar automaticamente.');
+    }
+  });
+  node.querySelector('#btn-download').addEventListener('click', () => downloadCard(h));
+}
+
+function flashMessage(node, text) {
+  const msg = el(`<p class="flash-msg">${text}</p>`);
+  node.appendChild(msg);
+  requestAnimationFrame(() => msg.classList.add('show'));
+  setTimeout(() => msg.remove(), 2200);
+}
+
+function downloadCard(h) {
+  const w = 900, hgt = 1200;
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = hgt;
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 0, hgt);
+  bg.addColorStop(0, '#0B0E1A');
+  bg.addColorStop(1, '#14182B');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, hgt);
+
+  ctx.strokeStyle = h.colorPrimary;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(40, 40, w - 80, hgt - 80);
+
+  ctx.fillStyle = h.colorPrimary;
+  ctx.textAlign = 'center';
+  ctx.font = '28px Georgia';
+  ctx.fillText('ACADEMIA ARCANA', w / 2, 160);
+
+  ctx.beginPath();
+  ctx.arc(w / 2, 330, 90, 0, Math.PI * 2);
+  ctx.strokeStyle = h.colorPrimary;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#F2ECE0';
+  ctx.font = '32px Georgia';
+  ctx.fillText(state.userName || 'Um viajante', w / 2, 520);
+
+  ctx.font = 'italic 22px Georgia';
+  ctx.fillStyle = '#B9B2A4';
+  ctx.fillText('pertence à', w / 2, 570);
+
+  ctx.font = 'bold 44px Georgia';
+  ctx.fillStyle = h.colorPrimary;
+  ctx.fillText(h.title, w / 2, 640);
+
+  ctx.font = 'italic 22px Georgia';
+  ctx.fillStyle = '#D8D2C4';
+  wrapText(ctx, '“' + h.lema + '”', w / 2, 740, w - 200, 32);
+
+  ctx.font = '16px Georgia';
+  ctx.fillStyle = '#7C7666';
+  ctx.fillText('Teste recreativo de personalidade', w / 2, hgt - 90);
+
+  const link = document.createElement('a');
+  link.download = 'academia-arcana-resultado.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  let curY = y;
+  words.forEach((word) => {
+    const test = line + word + ' ';
+    if (ctx.measureText(test).width > maxWidth && line !== '') {
+      ctx.fillText(line, x, curY);
+      line = word + ' ';
+      curY += lineHeight;
+    } else {
+      line = test;
+    }
+  });
+  ctx.fillText(line, x, curY);
+}
+
+// ===================== PARTÍCULAS DE FUNDO =====================
+
+function initParticles() {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, hgt, particles;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    hgt = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COUNT = state.reduceMotion ? 0 : 60;
+  particles = Array.from({ length: COUNT }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * hgt,
+    r: Math.random() * 1.4 + 0.3,
+    s: Math.random() * 0.25 + 0.05,
+    o: Math.random() * 0.5 + 0.15,
+    tw: Math.random() * Math.PI * 2,
+  }));
+
+  function frame() {
+    ctx.clearRect(0, 0, w, hgt);
+    particles.forEach((p) => {
+      p.y -= p.s;
+      p.tw += 0.02;
+      if (p.y < -5) { p.y = hgt + 5; p.x = Math.random() * w; }
+      const alpha = p.o * (0.6 + 0.4 * Math.sin(p.tw));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(201,162,39,${alpha.toFixed(2)})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// ===================== INIT =====================
+
+initParticles();
+renderLanding();
+
+  </script>
+</body>
+</html>
